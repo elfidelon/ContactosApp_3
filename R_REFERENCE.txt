@@ -1,0 +1,13 @@
+// Este archivo es solo de referencia para verificar que los IDs de recursos son correctos.
+// Android Studio genera la clase R automáticamente al compilar.
+//
+// Los recursos drawable que deben existir en res/drawable/:
+//   R.drawable.ic_avatar_1  → Ana García
+//   R.drawable.ic_avatar_2  → Carlos López
+//   R.drawable.ic_avatar_3  → María Martínez
+//   R.drawable.ic_avatar_4  → José Hernández
+//   R.drawable.ic_avatar_5  → Laura Sánchez
+//   R.drawable.ic_avatar_6  → Miguel Torres
+//   R.drawable.ic_avatar_7  → Sofía Ramírez
+//   R.drawable.ic_avatar_8  → Diego Flores
+//   R.drawable.ic_avatar_placeholder → Avatar genérico

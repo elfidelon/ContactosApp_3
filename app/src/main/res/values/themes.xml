@@ -1,0 +1,5 @@
+<resources>
+    <!-- Tema base de la Activity. Compose sobreescribe la UI,
+         pero Android necesita este tema en el Manifest. -->
+    <style name="Theme.ContactosApp" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

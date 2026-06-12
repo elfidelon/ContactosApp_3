@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Avatar generado programáticamente.
+    Círculo de color con iniciales del contacto.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+
+    <!-- Fondo circular -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M28,28m-28,0a28,28 0 1,0 56,0a28,28 0 1,0 -56,0" />
+
+    <!-- Primera inicial -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M4,18 L7,10 L10,18 M5.5,15 L8.5,15" />
+
+    <!-- Segunda inicial -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9,11 Q7,9 27.0,20.0 Q3,11 25.0,24.0 Q3,17 27.0,28.0 Q8,19 31.0,27.0 L9,14 L7,14" />
+
+</vector>

@@ -1,0 +1,149 @@
+# ContactosApp — Guía técnica del proyecto
+# Última actualización: v3 (Google Maps)
+
+## Stack tecnológico
+- Lenguaje:    Kotlin
+- UI:          Jetpack Compose + Material 3
+- Navegación:  Navigation Compose 2.7.7
+- Min SDK:     API 26 (Android Oreo)
+- Target SDK:  35
+
+## Estructura de paquetes
+```
+com.example.contactosapp
+├── MainActivity.kt               ← Punto de entrada, setContent con tema
+├── model/
+│   └── Contacto.kt               ← data class con nombre, telefono, fotoRes, direccion
+├── data/
+│   └── ContactosRepository.kt    ← Lista estática de 8 contactos de ejemplo
+├── navigation/
+│   └── AppNavigation.kt          ← NavHost, Rutas, Uri.encode/decode
+└── ui/
+    ├── theme/
+    │   └── Theme.kt              ← Material 3, Dynamic Color (API 31+), paleta custom
+    └── screens/
+        ├── ListaContactosScreen.kt   ← LazyColumn, ContactoCard, AvatarCircular
+        └── DetalleContactoScreen.kt  ← Detalle + los 4 Intents implícitos
+```
+
+## Modelo de datos
+```kotlin
+data class Contacto(
+    val nombre: String,
+    val telefono: String,
+    val fotoRes: Int,        // ID de drawable (ic_avatar_1..8)
+    val direccion: String    // Dirección física legible
+)
+```
+
+## Navegación
+### Rutas
+| Constante      | Ruta                                              |
+|----------------|---------------------------------------------------|
+| Rutas.LISTA    | "lista"                                           |
+| Rutas.DETALLE  | "detalle/{nombre}/{telefono}/{fotoRes}/{direccion}"|
+
+### Codificación de parámetros
+- Al navegar:   `Uri.encode(string)` para cada parámetro String
+- Al recibir:   `Uri.decode(string)` al extraer del backStackEntry
+- Los Int (fotoRes) no necesitan codificación
+
+```kotlin
+// Navegar a detalle
+navController.navigate(
+    Rutas.detalleRuta(nombre, telefono, fotoRes, direccion)
+)
+
+// Rutas.detalleRuta() hace:
+"detalle/${Uri.encode(nombre)}/${Uri.encode(telefono)}/$fotoRes/${Uri.encode(direccion)}"
+```
+
+## Intents implícitos implementados
+
+### 1. ACTION_DIAL — Abrir marcador
+```kotlin
+val intent = Intent(Intent.ACTION_DIAL).apply {
+    data = Uri.parse("tel:$telefono")
+}
+context.startActivity(intent)
+```
+- **Permiso requerido:** Ninguno
+- **Comportamiento:** Abre el marcador del teléfono con el número precargado
+
+---
+
+### 2. ACTION_CALL — Llamada directa
+```kotlin
+val intent = Intent(Intent.ACTION_CALL).apply {
+    data = Uri.parse("tel:$telefono")
+}
+context.startActivity(intent)
+```
+- **Permiso requerido:** `android.permission.CALL_PHONE` (peligroso)
+- **Flujo de permisos:**
+  1. `ContextCompat.checkSelfPermission()` verifica estado actual
+  2. Si concedido → ejecutar Intent
+  3. Si no → `rememberLauncherForActivityResult(RequestPermission)` lo solicita
+  4. Si rechazado → `Toast` explicativo
+- **Manifest:** `<uses-permission android:name="android.permission.CALL_PHONE"/>`
+
+---
+
+### 3. ACTION_SEND — Compartir contacto
+```kotlin
+val intent = Intent(Intent.ACTION_SEND).apply {
+    type = "text/plain"
+    putExtra(Intent.EXTRA_TEXT, "Nombre: $nombre\nTeléfono: $telefono")
+    putExtra(Intent.EXTRA_SUBJECT, "Información de contacto")
+}
+context.startActivity(Intent.createChooser(intent, "Compartir contacto vía"))
+```
+- **Permiso requerido:** Ninguno
+- **Comportamiento:** Muestra el chooser del sistema (WhatsApp, Gmail, SMS, etc.)
+
+---
+
+### 4. ACTION_VIEW (geo:) — Abrir Google Maps
+```kotlin
+val uri = Uri.parse("geo:0,0?q=${Uri.encode(direccion)}")
+val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+    setPackage("com.google.android.apps.maps")
+}
+if (intent.resolveActivity(context.packageManager) != null) {
+    context.startActivity(intent)
+} else {
+    Toast.makeText(context, "No se encontró una aplicación de mapas", Toast.LENGTH_SHORT).show()
+}
+```
+- **Permiso requerido:** Ninguno
+- **Manifest requerido:** Bloque `<queries>` con `com.google.android.apps.maps` (API 30+)
+- **URI geo:** `geo:0,0?q=<dirección_codificada>` → búsqueda textual en Maps
+- **setPackage():** Restringe el Intent a Google Maps exclusivamente
+- **resolveActivity():** Verifica instalación antes de lanzar para evitar crash
+
+## Permisos en AndroidManifest.xml
+```xml
+<!-- Llamada directa -->
+<uses-permission android:name="android.permission.CALL_PHONE"/>
+
+<!-- Visibilidad de Google Maps (API 30+) -->
+<queries>
+    <package android:name="com.google.android.apps.maps"/>
+</queries>
+```
+
+## Avatares
+- Recursos: `res/drawable/ic_avatar_1.xml` … `ic_avatar_8.xml` + `ic_avatar_placeholder.xml`
+- Implementación: círculos coloreados con iniciales del nombre (sin dependencias externas)
+- Componente reutilizable: `AvatarCircular(fotoRes, nombre, size)` en ListaContactosScreen.kt
+
+## UI / Design System
+- **Theme:** `ContactosAppTheme` en `ui/theme/Theme.kt`
+- **Dynamic Color:** habilitado en API 31+; fallback a paleta azul custom
+- **Cards:** `RoundedCornerShape(16dp)` + `surfaceVariant`
+- **Botones de acción:** ancho completo, `height(56dp)`, `RoundedCornerShape(16dp)`
+  - Abrir marcador → `secondary`
+  - Llamar directo  → `primary`
+  - Compartir       → `tertiary`
+  - Regresar        → `OutlinedButton`
+- **Icono Maps:** `Icons.Default.Map` (tint primary), junto a `Icons.Default.LocationOn` (rojo #E53935)
